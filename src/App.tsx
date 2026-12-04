@@ -1,17 +1,24 @@
-import { useRef } from 'react'
+import { useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
+import { AtsDoc } from './components/AtsDoc'
 import { DataPanel } from './components/DataPanel'
 import { Dropzone } from './components/Dropzone'
 import { Editor } from './components/Editor'
+import { MatchView } from './components/MatchView'
 import { ReportPanel } from './components/ReportPanel'
+import { TailorView } from './components/TailorView'
+import { TrackerView } from './components/TrackerView'
 import { useResume, type SaveState } from './hooks/useResume'
 import { downloadJson } from './lib/download'
 import { ACCEPT } from './lib/extract'
 
-const STEPS = [
-  { id: 'resume', label: 'Resume', ready: true },
-  { id: 'match', label: 'Match a job', ready: false },
-  { id: 'tailor', label: 'Tailor', ready: false },
-  { id: 'track', label: 'Tracker', ready: false },
+type Tab = 'resume' | 'match' | 'tailor' | 'track'
+
+const STEPS: Array<{ id: Tab; label: string }> = [
+  { id: 'resume', label: 'Resume' },
+  { id: 'match', label: 'Match a job' },
+  { id: 'tailor', label: 'Tailor' },
+  { id: 'track', label: 'Tracker' },
 ]
 
 const SAVE_LABEL: Record<SaveState, string> = { saved: 'Saved on this device', saving: 'Saving…', error: 'Could not save' }
@@ -19,6 +26,9 @@ const SAVE_LABEL: Record<SaveState, string> = { saved: 'Saved on this device', s
 export default function App() {
   const { resume, status, error, saveState, parseMs, loadFile, loadSample, patch, reset, dismissError } = useResume()
   const replaceInput = useRef<HTMLInputElement>(null)
+  const [tab, setTab] = useState<Tab>('resume')
+  const [jobText, setJobText] = useState('')
+  const needsResume = !resume && status !== 'loading' && (tab === 'match' || tab === 'tailor')
 
   return (
     <>
@@ -34,10 +44,15 @@ export default function App() {
         </div>
         <nav aria-label="Steps">
           {STEPS.map((s) => (
-            <span key={s.id} className={`step ${s.ready ? 'on' : ''}`} aria-current={s.id === 'resume' ? 'step' : undefined}>
+            <button
+              key={s.id}
+              type="button"
+              className={`step ${tab === s.id ? 'on' : ''}`}
+              aria-current={tab === s.id ? 'page' : undefined}
+              onClick={() => setTab(s.id)}
+            >
               {s.label}
-              {!s.ready && <em>soon</em>}
-            </span>
+            </button>
           ))}
         </nav>
       </header>
@@ -49,11 +64,34 @@ export default function App() {
           </div>
         )}
 
-        {(status === 'empty' || (status === 'parsing' && !resume)) && (
+        {tab === 'track' && <TrackerView />}
+
+        {needsResume && (
+          <div className="panel empty-state">
+            <p>Upload or load a resume first. Matching and tailoring use your resume.</p>
+            <button type="button" className="ghost sm" onClick={() => setTab('resume')}>
+              Go to Resume
+            </button>
+          </div>
+        )}
+
+        {tab !== 'track' && (status === 'empty' || (status === 'parsing' && !resume)) && tab === 'resume' && (
           <Dropzone busy={status === 'parsing'} error={error} onFile={loadFile} onSample={loadSample} />
         )}
 
-        {resume && status !== 'loading' && (
+        {resume && status !== 'loading' && tab === 'match' && (
+          <div className="workspace">
+            <MatchView resume={resume} jobText={jobText} onJobText={setJobText} onTailor={() => setTab('tailor')} />
+          </div>
+        )}
+
+        {resume && status !== 'loading' && tab === 'tailor' && (
+          <div className="workspace">
+            <TailorView resume={resume} jobText={jobText} onAccept={patch} onGoToMatch={() => setTab('match')} />
+          </div>
+        )}
+
+        {resume && status !== 'loading' && tab === 'resume' && (
           <div className="workspace">
             <div className="toolbar">
               <div>
@@ -66,6 +104,9 @@ export default function App() {
               <div className="actions">
                 <button type="button" className="ghost sm" onClick={() => replaceInput.current?.click()} disabled={status === 'parsing'}>
                   {status === 'parsing' ? 'Reading…' : 'Replace file'}
+                </button>
+                <button type="button" className="ghost sm" onClick={() => window.print()}>
+                  Export ATS PDF
                 </button>
                 <button type="button" className="ghost sm" onClick={() => downloadJson(resume)}>
                   Export JSON
@@ -112,6 +153,8 @@ export default function App() {
           </div>
         )}
       </main>
+
+      {resume && createPortal(<AtsDoc resume={resume} />, document.body)}
 
       <footer>
         Built by{' '}
