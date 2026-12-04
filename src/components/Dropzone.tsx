@@ -26,7 +26,7 @@ export function Dropzone({ busy, error, onFile, onSample }: Props) {
         Your resume, <span className="grad">understood.</span>
       </h1>
       <p className="sub">
-        Drop a PDF or DOCX. HireKit turns it into clean, structured data you can edit, then (next) matches it to job
+        Drop a PDF or DOCX. HireKit turns it into clean, structured data you can edit, then matches it to job
         descriptions and tailors it with an on-device AI model.
       </p>
 

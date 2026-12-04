@@ -1,52 +1,56 @@
-# HireKit: private AI job-search copilot
+# HireKit: private job-search copilot
 
-Parse your resume, match it to job descriptions and tailor it with an on-device AI model. Everything runs in your browser: no sign-up, no server, your resume never leaves your device.
+Parse your resume, see how it matches a job post, tailor the bullets and track applications. Everything runs in your browser: no sign-up, no server, no API keys. Your resume never leaves your device.
 
 **Live:** https://hirekit-akshaj.vercel.app
 
-> Built in public, milestone by milestone. See [DEVLOG.md](DEVLOG.md).
+> Built in public. The build log is in [DEVLOG.md](DEVLOG.md).
 
-## Status
+## What it does
 
-| Milestone | What | Status |
-|---|---|---|
-| M1 | Resume parser (PDF/DOCX/TXT → structured JSON) + editor + health check | ✅ done |
-| M2 | JD analyzer: skill extraction, semantic match score (embeddings), gap list | next |
-| M3 | Tailored bullet suggestions with a small WebLLM model, before/after diff | planned |
-| M4 | Application tracker (kanban, reminders, CSV export) | planned |
-| M5 | ATS-friendly PDF export, launch | planned |
+| Tab | What you get |
+|---|---|
+| **Resume** | Drop a PDF, DOCX or TXT. HireKit rebuilds it as structured data you can edit, scores it (quantified bullets, action verbs, missing fields), and exports a plain **ATS-friendly PDF** via the print dialog. |
+| **Match a job** | Paste a job post. HireKit finds the skills it asks for, shows a match score, what you already have, what is missing, and skills you list but do not show. |
+| **Tailor** | Suggestions per bullet: stronger action verbs, a reminder to add a number, and a word-level before/after diff. You accept each rewrite. It never invents experience. |
+| **Tracker** | Kanban board (Saved, Applied, Interviewing, Offer, Closed), follow-up dates with overdue flags, and CSV export. |
 
-## Features so far
-
-- **Layout-aware PDF parsing.** pdf.js (in its own worker) gives positioned text runs; HireKit rebuilds reading-order lines, keeps right-aligned date columns as tab stops, and uses font size to find section headings.
-- **DOCX and TXT** via mammoth (headings, bold and list items are kept as hints).
-- **Structured output:** contact, links, summary, grouped skills, experience, projects (with tech stack), education and any extra sections (certifications, publications, languages…).
-- **Full editor:** reorder roles and bullets, skill chips, free-text dates, add/remove anything.
-- **Resume health score:** quantified bullets, weak openers ("responsible for…"), bullet length, missing fields.
-- **Local-first:** autosaves to IndexedDB; export/import as JSON.
+Resume, tracker and autosave all stay in IndexedDB on this device.
 
 ## Architecture
 
 ```mermaid
 flowchart LR
   F[PDF / DOCX / TXT] --> X[extract/*<br/>pdf.js worker · mammoth]
-  X -->|TextLine[] with size + column tabs| S[parser/sections<br/>heading detection]
-  S --> C[contact]
-  S --> K[skills]
-  S --> E[entries<br/>experience · projects · education]
-  C & K & E --> R[(Resume JSON)]
-  R --> UI[Editor · Health report · JSON view]
+  X -->|TextLine[]| P[parser/*<br/>sections · entries · skills]
+  P --> R[(Resume JSON)]
+  R --> RPT[report.ts<br/>health checks]
+  R --> M[match/analyze<br/>skill dictionary]
+  JD[Job post text] --> M
+  M --> T[tailor.ts<br/>suggestions + word diff]
+  T -->|accept| R
+  R --> ATS[AtsDoc<br/>print → PDF]
   R <--> DB[(IndexedDB)]
+  APPS[tracker.ts<br/>status · CSV] <--> DB
 ```
 
-The parser is pure TypeScript (`src/lib/parser`), deterministic and unit-tested against a golden fixture of a real resume.
+- `src/lib` holds pure, unit-tested logic: parser, health checks, skill matching, bullet rewrites, tracker rules and CSV.
+- `src/components` is UI only. `App.tsx` owns the tabs and the resume state.
+- The skill dictionary (`src/lib/match/skills.ts`) matches aliases on word boundaries, so `Node.js` is not `JavaScript`, and `GitHub` is `Git`.
+
+## Design decisions
+
+- **No model download.** The first plan was embeddings and an in-browser LLM for rewrites. Both need large downloads and a GPU, and cannot be tested reliably here. The shipped version uses a curated skill dictionary and rule-based rewrites, so it opens instantly and works offline after the first load.
+- **Honest rewrites.** The tailor step only rewrites weak openers. Anything that needs a number or a skill is a prompt for you to fill in, not text the tool writes for you.
+- **Print instead of a PDF library.** The ATS export is a single-column document printed with a stylesheet, which keeps the bundle small and the text selectable.
 
 ## Run locally
 
 ```bash
 npm install
 npm run dev      # http://localhost:5173
-npm test         # vitest
+npm test         # vitest (70 tests)
+npm run lint     # oxlint
 npm run build
 ```
 
