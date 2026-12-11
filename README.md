@@ -1,5 +1,7 @@
 # HireKit: private job-search copilot
 
+![hirekit running at https://hirekit-akshaj.vercel.app](docs/screenshot.png)
+
 Parse your resume, see how it matches a job post, tailor the bullets and track applications. Everything runs in your browser: no sign-up, no server, no API keys. Your resume never leaves your device.
 
 **Live:** https://hirekit-akshaj.vercel.app

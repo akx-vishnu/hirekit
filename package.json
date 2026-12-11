@@ -30,5 +30,18 @@
     "typescript": "~7.0.2",
     "vite": "^8.4.0",
     "vitest": "^5.1.2"
-  }
+  },
+  "description": "Private, in-browser job-search copilot: resume parsing, JD match and tailoring.",
+  "homepage": "https://hirekit-akshaj.vercel.app",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/akx-vishnu/hirekit.git"
+  },
+  "keywords": [
+    "resume",
+    "job-search",
+    "local-first",
+    "react"
+  ],
+  "license": "MIT"
 }
