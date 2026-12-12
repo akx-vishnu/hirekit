@@ -21,7 +21,7 @@
 
 **Verified in the built-in browser:** sample resume loads; match shows 85% of 13 skills for the sample job with gaps Testing and Accessibility; tracker adds an application, shows an overdue follow-up in red, and moves it between columns; no console errors.
 
-**Screenshots** (marketing/, gitignored): see the marketing folder for the files used in the launch carousel.
+**Screenshots** (marketing/, gitignored): marketing/carousel/slide-01..09.png, marketing/carousel/HireKit-carousel.pdf, and app screens in marketing/carousel/shots/.
 
 ## 2026-12-03 (evening): Day 1 · scaffold + M1 resume parser
 
